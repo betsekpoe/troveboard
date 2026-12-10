@@ -1,0 +1,50 @@
+/*
+ * Design tokens — the one place colours, type and shape live.
+ * Source: docs/04-visual-direction.md and the approved design frames.
+ * Dark is the default; light applies when the system theme is light (D-008).
+ */
+:root {
+  color-scheme: dark light;
+
+  /* Colour */
+  --tb-canvas: #0e0f11;
+  --tb-canvas-dot: rgb(255 255 255 / 0.09);
+  --tb-surface: #18191c;
+  --tb-surface-border: rgb(255 255 255 / 0.08);
+  --tb-text: #f2f2f2;
+  --tb-text-secondary: #8a8d93;
+  --tb-accent: #7b61ff;
+  --tb-button-primary-bg: var(--tb-accent);
+  --tb-button-primary-text: #ffffff;
+
+  /* Type */
+  --tb-font-ui: 'Inter', system-ui, sans-serif;
+  --tb-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --tb-text-ui: 13px;
+  --tb-text-label: 10px;
+  --tb-label-tracking: 0.08em;
+
+  /* Shape */
+  --tb-radius-panel: 16px;
+  --tb-radius-item: 10px;
+  --tb-radius-pill: 999px;
+  --tb-dot-spacing: 24px;
+  --tb-icon-stroke: 1.5px;
+
+  /* Motion */
+  --tb-ease: cubic-bezier(0.2, 0, 0, 1);
+  --tb-duration: 160ms;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --tb-canvas: #ededed;
+    --tb-canvas-dot: rgb(0 0 0 / 0.13);
+    --tb-surface: #ffffff;
+    --tb-surface-border: rgb(0 0 0 / 0.06);
+    --tb-text: #141414;
+    --tb-text-secondary: #6b6b6b;
+    --tb-button-primary-bg: #141414;
+    --tb-button-primary-text: #ffffff;
+  }
+}

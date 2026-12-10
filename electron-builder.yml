@@ -1,0 +1,19 @@
+appId: app.troveboard
+productName: Troveboard
+copyright: Copyright © 2026 Troveboard contributors
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+win:
+  target: nsis
+  # Unsigned for now: Windows shows a SmartScreen warning until we sign (M8).
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Troveboard-Setup-${version}.${ext}
+  license: LICENSE

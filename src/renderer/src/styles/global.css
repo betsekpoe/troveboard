@@ -1,0 +1,36 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--tb-canvas);
+  color: var(--tb-text);
+  font-family: var(--tb-font-ui);
+  font-size: var(--tb-text-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+
+.canvas {
+  position: fixed;
+  inset: 0;
+  background-color: var(--tb-canvas);
+  background-image: radial-gradient(var(--tb-canvas-dot) 1px, transparent 1px);
+  background-size: var(--tb-dot-spacing) var(--tb-dot-spacing);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tb-duration: 0ms;
+  }
+}
