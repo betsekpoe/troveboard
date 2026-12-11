@@ -2,7 +2,11 @@
   "extends": "./tsconfig.node.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM"],
-    "composite": false
+    "composite": false,
+    "paths": {
+      "@shared/*": ["./src/shared/*"],
+      "@renderer/*": ["./src/renderer/src/*"]
+    }
   },
   "include": ["tests/**/*", "src/shared/**/*", "src/preload/index.d.ts"]
 }

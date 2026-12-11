@@ -1,7 +1,7 @@
 /*
  * Design tokens — the one place colours, type and shape live.
  * Source: docs/04-visual-direction.md and the approved design frames.
- * Dark is the default; light applies when the system theme is light (D-008).
+ * Dark is the default; light applies when the theme is light (D-008).
  */
 :root {
   color-scheme: dark light;
@@ -11,25 +11,58 @@
   --tb-canvas-dot: rgb(255 255 255 / 0.09);
   --tb-surface: #18191c;
   --tb-surface-border: rgb(255 255 255 / 0.08);
+  /* Menus sit a step above panels. */
+  --tb-surface-raised: #1e1f23;
+  /* Placeholder blocks, selected segment in a segmented control. */
+  --tb-fill: #2a2b30;
+  --tb-fill-subtle: rgb(255 255 255 / 0.05);
+  --tb-hover: rgb(255 255 255 / 0.06);
+  --tb-border: rgb(255 255 255 / 0.1);
+  --tb-border-strong: rgb(255 255 255 / 0.14);
+  --tb-border-dashed: rgb(255 255 255 / 0.16);
+  --tb-divider: rgb(255 255 255 / 0.06);
   --tb-text: #f2f2f2;
   --tb-text-secondary: #8a8d93;
+  /* Between primary and secondary: body copy in dialogs, quiet buttons. */
+  --tb-text-muted: #a6a9af;
+  --tb-icon: #c9cbd0;
   --tb-accent: #7b61ff;
+  --tb-accent-soft: rgb(123 97 255 / 0.18);
+  --tb-accent-on-soft: #b3a5ff;
+  --tb-accent-disabled-bg: rgb(123 97 255 / 0.35);
+  --tb-accent-disabled-text: rgb(255 255 255 / 0.5);
   --tb-button-primary-bg: var(--tb-accent);
   --tb-button-primary-text: #ffffff;
+  --tb-danger: #ff8a80;
+  --tb-danger-border: rgb(255 138 128 / 0.4);
+  --tb-danger-field: rgb(255 138 128 / 0.6);
+  --tb-danger-solid: #e5484d;
+  --tb-on-danger: #ffffff;
+  --tb-scrim: rgb(5 5 7 / 0.55);
+  --tb-shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.6);
+  --tb-shadow-menu: 0 16px 40px rgb(0 0 0 / 0.5);
+  --tb-switch-knob: #ffffff;
 
   /* Type */
   --tb-font-ui: 'Inter', system-ui, sans-serif;
   --tb-font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --tb-text-ui: 13px;
+  --tb-text-small: 12px;
+  --tb-text-mono-small: 11px;
   --tb-text-label: 10px;
   --tb-label-tracking: 0.08em;
 
   /* Shape */
   --tb-radius-panel: 16px;
+  --tb-radius-card: 14px;
+  --tb-radius-dialog: 20px;
+  --tb-radius-field: 12px;
+  --tb-radius-control: 8px;
   --tb-radius-item: 10px;
   --tb-radius-pill: 999px;
   --tb-dot-spacing: 24px;
   --tb-icon-stroke: 1.5px;
+  --tb-control-height: 44px;
 
   /* Motion */
   --tb-ease: cubic-bezier(0.2, 0, 0, 1);
@@ -41,10 +74,27 @@
     --tb-canvas: #ededed;
     --tb-canvas-dot: rgb(0 0 0 / 0.13);
     --tb-surface: #ffffff;
-    --tb-surface-border: rgb(0 0 0 / 0.06);
+    --tb-surface-border: rgb(0 0 0 / 0.08);
+    --tb-surface-raised: #ffffff;
+    --tb-fill: #e6e6e6;
+    --tb-fill-subtle: rgb(0 0 0 / 0.05);
+    --tb-hover: rgb(0 0 0 / 0.05);
+    --tb-border: rgb(0 0 0 / 0.1);
+    --tb-border-strong: rgb(0 0 0 / 0.14);
+    --tb-border-dashed: rgb(0 0 0 / 0.16);
+    --tb-divider: rgb(0 0 0 / 0.06);
     --tb-text: #141414;
     --tb-text-secondary: #6b6b6b;
+    --tb-text-muted: #6b6b6b;
+    --tb-icon: #3a3a3a;
+    --tb-accent-on-soft: #7b61ff;
     --tb-button-primary-bg: #141414;
     --tb-button-primary-text: #ffffff;
+    --tb-danger: #d93a32;
+    --tb-danger-border: rgb(217 58 50 / 0.4);
+    --tb-danger-field: rgb(217 58 50 / 0.6);
+    --tb-scrim: rgb(20 20 20 / 0.25);
+    --tb-shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.18);
+    --tb-shadow-menu: 0 16px 40px rgb(0 0 0 / 0.16);
   }
 }

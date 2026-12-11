@@ -1,7 +1,16 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron'
-import { IpcChannel, type AppInfo } from '@shared/api'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { IpcChannel } from '@shared/api'
 import { windowBackground } from '@shared/theme'
+import { loadSettings, registerIpc } from './ipc'
+
+// Tests run the app against a throwaway data folder. Set before anything reads it.
+if (process.env['TROVEBOARD_USER_DATA']) {
+  app.setPath('userData', process.env['TROVEBOARD_USER_DATA'])
+}
+
+/** How long the window gets to save before closing anyway (it may have crashed). */
+const CLOSE_SAVE_TIMEOUT_MS = 5000
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -31,6 +40,8 @@ function createWindow(): BrowserWindow {
     return { action: 'deny' }
   })
 
+  saveBeforeClosing(win)
+
   if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
     void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -39,17 +50,53 @@ function createWindow(): BrowserWindow {
   return win
 }
 
-function registerIpc(): void {
-  ipcMain.handle(IpcChannel.GetAppInfo, (): AppInfo => ({
-    name: app.getName(),
-    version: app.getVersion(),
-    platform: process.platform
-  }))
+/**
+ * Before the window closes, ask it to save any pending changes. If the save
+ * fails, ask the user before closing, so work is never lost without warning.
+ */
+function saveBeforeClosing(win: BrowserWindow): void {
+  let closing = false
+  win.on('close', (event) => {
+    if (closing) return
+    event.preventDefault()
+
+    let answered = false
+    const finish = (saved: boolean): void => {
+      if (answered) return
+      answered = true
+      clearTimeout(timer)
+      ipcMain.removeListener(IpcChannel.CloseReply, onReply)
+      if (saved) {
+        closing = true
+        win.close()
+        return
+      }
+      const choice = dialog.showMessageBoxSync(win, {
+        type: 'warning',
+        title: 'Troveboard',
+        message: 'Your latest changes couldn’t be saved.',
+        detail: 'If you close now, they’ll be lost.',
+        buttons: ['Keep Troveboard open', 'Close without saving'],
+        defaultId: 0,
+        cancelId: 0
+      })
+      if (choice === 1) {
+        closing = true
+        win.close()
+      }
+    }
+    const onReply = (replyEvent: Electron.IpcMainEvent, saved: unknown): void => {
+      if (replyEvent.sender === win.webContents) finish(saved === true)
+    }
+    // No answer in time means the page is stuck; nothing more can be saved.
+    const timer = setTimeout(() => finish(true), CLOSE_SAVE_TIMEOUT_MS)
+    ipcMain.on(IpcChannel.CloseReply, onReply)
+    win.webContents.send(IpcChannel.BeforeClose)
+  })
 }
 
-// Follow the system light/dark setting (D-008). The page itself switches via
-// prefers-color-scheme; this keeps the window background in step.
-nativeTheme.themeSource = 'system'
+// Keep the window background in step with the theme, so it never flashes the
+// wrong colour. The page itself switches via prefers-color-scheme.
 nativeTheme.on('updated', () => {
   for (const win of BrowserWindow.getAllWindows()) {
     win.setBackgroundColor(windowBackground(nativeTheme.shouldUseDarkColors))
@@ -67,8 +114,9 @@ if (!app.requestSingleInstanceLock()) {
     }
   })
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     app.setAppUserModelId('app.troveboard')
+    await loadSettings()
     registerIpc()
     createWindow()
   })
