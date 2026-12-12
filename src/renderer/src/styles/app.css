@@ -1067,3 +1067,493 @@ input {
 .menu-item svg {
   color: var(--tb-accent-on-soft);
 }
+
+/* --- Board items (S3, M2; ItemTypes and ItemStates frames) --------------- */
+
+.canvas {
+  overflow: hidden;
+  touch-action: none;
+}
+
+.board-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.item {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.note {
+  padding: 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow: var(--tb-note-shadow);
+}
+
+.note-yellow {
+  background: var(--tb-note-yellow);
+  color: var(--tb-note-yellow-text);
+}
+
+.note-pink {
+  background: var(--tb-note-pink);
+  color: var(--tb-note-pink-text);
+}
+
+.note-blue {
+  background: var(--tb-note-blue);
+  color: var(--tb-note-blue-text);
+}
+
+.note-green {
+  background: var(--tb-note-green);
+  color: var(--tb-note-green-text);
+}
+
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--tb-text);
+}
+
+.text-title {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.text-heading {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.text-body {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--tb-text-body);
+}
+
+/* The editors sit exactly where the text is, in the same type. */
+.note-editor,
+.text-editor {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  user-select: text;
+}
+
+.text-editor::placeholder {
+  color: var(--tb-text-secondary);
+}
+
+.swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.swatch-block {
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--tb-radius-item);
+}
+
+.swatch-hex {
+  font-family: var(--tb-font-mono);
+  font-size: var(--tb-text-label);
+  line-height: 12px;
+  color: var(--tb-text-muted);
+  cursor: copy;
+}
+
+.frame {
+  border: 1px solid var(--tb-frame-border);
+  border-radius: 18px;
+  background: var(--tb-frame-bg);
+}
+
+.frame-label {
+  position: absolute;
+  left: 4px;
+  bottom: calc(100% + 4px);
+  max-width: 100%;
+  font-family: var(--tb-font-mono);
+  font-size: var(--tb-text-mono-small);
+  line-height: 14px;
+  letter-spacing: var(--tb-label-tracking);
+  text-transform: uppercase;
+  color: var(--tb-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.frame-name-editor {
+  width: 240px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--tb-text);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: uppercase;
+}
+
+.unknown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--tb-border-dashed);
+  border-radius: var(--tb-radius-item);
+  background: var(--tb-unknown-item);
+}
+
+/* --- Selection, marquee, placing ------------------------------------------ */
+
+.selection-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.selection-outline {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--tb-accent);
+  border-radius: 8px;
+}
+
+.selection-outline.outline-note {
+  border-radius: 8px;
+}
+
+.selection-outline.outline-frame {
+  border-radius: 20px;
+}
+
+.selection-outline.outline-text {
+  border-radius: 4px;
+}
+
+.selection-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--tb-accent);
+  border-radius: 4px;
+}
+
+.handle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  background: var(--tb-handle-fill);
+  border: 1.5px solid var(--tb-accent);
+  border-radius: 2px;
+  pointer-events: auto;
+}
+
+.handle-nw,
+.handle-se {
+  cursor: nwse-resize;
+}
+
+.handle-ne,
+.handle-sw {
+  cursor: nesw-resize;
+}
+
+/* A bigger, invisible grip around each handle. */
+.handle::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.size-label {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--tb-accent);
+  color: var(--tb-on-accent);
+  font-family: var(--tb-font-mono);
+  font-size: var(--tb-text-label);
+  white-space: nowrap;
+}
+
+.marquee {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed var(--tb-accent);
+  background: var(--tb-marquee-fill);
+  pointer-events: none;
+}
+
+.place-ghost {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--tb-accent);
+  border-radius: var(--tb-radius-item);
+  background: var(--tb-marquee-fill);
+  pointer-events: none;
+}
+
+/* --- Board chrome: tools, undo, zoom, inspector --------------------------- */
+
+.board-pill .icon-button:disabled {
+  color: var(--tb-icon-disabled);
+  background: transparent;
+}
+
+.tool-island {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 52px;
+  padding: 6px 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: var(--tb-surface);
+  border: 1px solid var(--tb-surface-border);
+  border-radius: 26px;
+}
+
+.tool-button {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--tb-radius-field);
+  background: transparent;
+  color: var(--tb-icon);
+}
+
+.tool-button:hover {
+  background: var(--tb-hover);
+}
+
+.tool-button.active {
+  background: var(--tb-accent-soft);
+  color: var(--tb-accent-on-soft);
+}
+
+.zoom-control {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+}
+
+.zoom-button {
+  height: 40px;
+  padding: 0 10px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--tb-surface);
+  border: 1px solid var(--tb-surface-border);
+  border-radius: var(--tb-radius-pill);
+  font-family: var(--tb-font-mono);
+  font-size: 12px;
+  color: var(--tb-text);
+}
+
+.zoom-button svg {
+  color: var(--tb-text-secondary);
+}
+
+.zoom-menu-anchor {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+}
+
+.zoom-menu-anchor .menu {
+  width: 220px;
+}
+
+.menu-shortcut {
+  font-family: var(--tb-font-mono);
+  font-size: var(--tb-text-label);
+  color: var(--tb-text-secondary);
+}
+
+.menu-item:disabled {
+  color: var(--tb-icon-disabled);
+  background: transparent;
+}
+
+.inspector {
+  position: absolute;
+  right: 16px;
+  top: 76px;
+  width: 296px;
+  box-sizing: border-box;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--tb-surface);
+  border: 1px solid var(--tb-surface-border);
+  border-radius: 18px;
+  box-shadow: var(--tb-shadow-menu);
+}
+
+.inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -4px -4px 0;
+}
+
+.inspector-head .label {
+  padding: 0;
+}
+
+.inspector-label {
+  margin-bottom: 8px;
+  font-size: var(--tb-text-small);
+  color: var(--tb-text-secondary);
+}
+
+.color-chips {
+  display: flex;
+  gap: 8px;
+}
+
+.color-chip {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--tb-radius-control);
+}
+
+.color-chip[aria-checked='true'] {
+  box-shadow:
+    0 0 0 2px var(--tb-surface),
+    0 0 0 4px var(--tb-accent);
+}
+
+.segmented.wide .segment {
+  flex: 1;
+}
+
+.inspector-swatch {
+  height: 56px;
+  border-radius: var(--tb-radius-item);
+}
+
+.color-values {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.color-value {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--tb-text-mono-small);
+  color: var(--tb-icon);
+}
+
+.color-value-name {
+  width: 26px;
+  color: var(--tb-text-secondary);
+}
+
+.hex-field {
+  width: 92px;
+  height: 26px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: uppercase;
+}
+
+.hex-field:hover {
+  border-color: var(--tb-border);
+}
+
+.hex-field:focus {
+  border-color: var(--tb-accent);
+  outline: 0;
+}
+
+.copy-button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--tb-border-strong);
+  border-radius: var(--tb-radius-control);
+  background: transparent;
+  color: var(--tb-icon);
+  font-size: var(--tb-text-mono-small);
+}
+
+.copy-button:hover {
+  background: var(--tb-hover);
+}
+
+.inspector-field {
+  width: 100%;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--tb-border-strong);
+  border-radius: var(--tb-radius-item);
+  background: var(--tb-fill-subtle);
+  color: var(--tb-text);
+  font-size: 13px;
+}
+
+.inspector-field:focus {
+  border-color: var(--tb-accent);
+  outline: 0;
+}
+
+/* A frame is grabbed by its name; dragging inside it draws a marquee over what's on it. */
+.frame {
+  pointer-events: none;
+}
+
+.frame-label {
+  pointer-events: auto;
+}

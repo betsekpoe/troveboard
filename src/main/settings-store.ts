@@ -35,6 +35,11 @@ export class SettingsStore {
     return { ...this.current }
   }
 
+  /** Resolves once every save asked for so far has finished (or failed). */
+  settled(): Promise<void> {
+    return this.queue.then(() => undefined)
+  }
+
   /** Change and save settings, one save at a time. */
   update(change: Partial<Settings>): Promise<Settings> {
     const task = async (): Promise<Settings> => {

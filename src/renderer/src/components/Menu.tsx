@@ -10,6 +10,9 @@ export interface MenuItem {
   separated?: boolean
   /** For a pick-one menu (such as Sort): true on the current choice, false on the others. */
   checked?: boolean
+  /** A key hint drawn on the right, such as "Ctrl 0". */
+  shortcut?: string
+  disabled?: boolean
 }
 
 interface MenuProps {
@@ -62,6 +65,7 @@ export function Menu({ label, items, onClose }: MenuProps): React.JSX.Element {
             role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
             aria-checked={item.checked}
             className={item.danger ? 'menu-item danger' : 'menu-item'}
+            disabled={item.disabled}
             onClick={() => {
               onClose()
               item.onSelect()
@@ -69,6 +73,7 @@ export function Menu({ label, items, onClose }: MenuProps): React.JSX.Element {
           >
             {item.label}
             {item.checked && <CheckIcon />}
+            {item.shortcut && <span className="menu-shortcut">{item.shortcut}</span>}
           </button>
         </div>
       ))}

@@ -1,8 +1,8 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell } from 'electron'
 import { IpcChannel } from '@shared/api'
 import { windowBackground } from '@shared/theme'
-import { loadSettings, registerIpc } from './ipc'
+import { loadSettings, registerIpc, settingsSaved } from './ipc'
 
 // Tests run the app against a throwaway data folder. Set before anything reads it.
 if (process.env['TROVEBOARD_USER_DATA']) {
@@ -31,6 +31,15 @@ function createWindow(): BrowserWindow {
   })
 
   win.once('ready-to-show', () => win.show())
+
+  // The board owns Ctrl +/−/0 and pinch zoom, so the page itself never zooms.
+  void win.webContents.setVisualZoomLevelLimits(1, 1)
+  // With no app menu there are no built-in shortcuts; keep the developer tools in development.
+  if (!app.isPackaged) {
+    win.webContents.on('before-input-event', (_event, input) => {
+      if (input.type === 'keyDown' && input.key === 'F12') win.webContents.toggleDevTools()
+    })
+  }
 
   // Never navigate the app window away from the app, and send any link a user
   // clicks to their default browser instead of a new Electron window.
@@ -115,6 +124,8 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   void app.whenReady().then(async () => {
+    // No menu bar: its default shortcuts (Ctrl R, Ctrl 0, Ctrl +/−) would fight the board's.
+    Menu.setApplicationMenu(null)
     app.setAppUserModelId('app.troveboard')
     await loadSettings()
     registerIpc()
@@ -122,4 +133,13 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.on('window-all-closed', () => app.quit())
+
+  // A preference changed just before quitting is still being written: let it finish.
+  let quitting = false
+  app.on('will-quit', (event) => {
+    if (quitting) return
+    event.preventDefault()
+    quitting = true
+    void settingsSaved().finally(() => app.quit())
+  })
 }

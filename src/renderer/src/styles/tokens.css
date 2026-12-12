@@ -42,6 +42,26 @@
   --tb-shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.6);
   --tb-shadow-menu: 0 16px 40px rgb(0 0 0 / 0.5);
   --tb-switch-knob: #ffffff;
+  /* Icons for actions that can't be used right now (undo with nothing to undo). */
+  --tb-icon-disabled: #5c5f65;
+
+  /* Board items (ItemTypes frame). Note colours are the same in both themes. */
+  --tb-note-yellow: #f3e3a2;
+  --tb-note-yellow-text: #3a3320;
+  --tb-note-pink: #f4cfc9;
+  --tb-note-pink-text: #4a2621;
+  --tb-note-blue: #cfe0f5;
+  --tb-note-blue-text: #1e3350;
+  --tb-note-green: #d6eacd;
+  --tb-note-green-text: #233a1c;
+  --tb-note-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  --tb-text-body: #c9cbd0;
+  --tb-frame-bg: rgb(255 255 255 / 0.02);
+  --tb-frame-border: rgb(255 255 255 / 0.08);
+  --tb-handle-fill: #ffffff;
+  --tb-on-accent: #ffffff;
+  --tb-marquee-fill: rgb(123 97 255 / 0.08);
+  --tb-unknown-item: rgb(255 255 255 / 0.04);
 
   /* Type */
   --tb-font-ui: 'Inter', system-ui, sans-serif;
@@ -96,5 +116,11 @@
     --tb-scrim: rgb(20 20 20 / 0.25);
     --tb-shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.18);
     --tb-shadow-menu: 0 16px 40px rgb(0 0 0 / 0.16);
+    --tb-icon-disabled: #b5b5b5;
+    --tb-note-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+    --tb-text-body: #3a3a3a;
+    --tb-frame-bg: rgb(255 255 255 / 0.45);
+    --tb-frame-border: rgb(0 0 0 / 0.07);
+    --tb-unknown-item: rgb(0 0 0 / 0.04);
   }
 }

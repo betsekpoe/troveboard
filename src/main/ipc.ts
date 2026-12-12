@@ -12,6 +12,11 @@ let settings: SettingsStore
 let settingsProblem: string | undefined
 let library: Library | null = null
 
+/** Finish any settings save still under way; called before the app quits. */
+export function settingsSaved(): Promise<void> {
+  return settings ? settings.settled() : Promise.resolve()
+}
+
 export async function loadSettings(): Promise<void> {
   settings = new SettingsStore(join(app.getPath('userData'), 'settings.json'))
   settingsProblem = await settings.load()

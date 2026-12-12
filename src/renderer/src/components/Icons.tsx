@@ -126,3 +126,65 @@ export function ArrowIcon({
     </Svg>
   )
 }
+
+export function ChevronUpIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Svg size={12} strokeWidth={2} {...props}>
+      <path d="M6 15l6-6 6 6" />
+    </Svg>
+  )
+}
+
+export function NoteIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Svg size={18} strokeWidth={1.5} {...props}>
+      <path d="M4 4h16v10l-6 6H4z" />
+      <path d="M14 20v-6h6" />
+    </Svg>
+  )
+}
+
+export function TextIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Svg size={18} strokeWidth={1.5} {...props}>
+      <path d="M5 6V4h14v2M12 4v16M9 20h6" />
+    </Svg>
+  )
+}
+
+export function SwatchIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Svg size={18} strokeWidth={1.5} {...props}>
+      <path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.3-9-7.3z" />
+      <circle cx="7.5" cy="11.5" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="10" cy="7.5" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="14.5" cy="7.5" r="1.2" fill="currentColor" stroke="none" />
+    </Svg>
+  )
+}
+
+export function FrameIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Svg size={18} strokeWidth={1.5} {...props}>
+      <path d="M7 3v18M17 3v18M3 7h18M3 17h18" />
+    </Svg>
+  )
+}
+
+export function UndoIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Svg size={18} strokeWidth={1.5} {...props}>
+      <path d="M9 14L4 9l5-5" />
+      <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+    </Svg>
+  )
+}
+
+export function RedoIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Svg size={18} strokeWidth={1.5} {...props}>
+      <path d="M15 14l5-5-5-5" />
+      <path d="M20 9H10a6 6 0 0 0 0 12h3" />
+    </Svg>
+  )
+}
