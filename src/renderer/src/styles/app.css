@@ -1117,28 +1117,28 @@ input {
   color: var(--tb-note-green-text);
 }
 
+/* Custom note colours: the background comes from the item, the text from how light it is. */
+.note-custom-light {
+  color: var(--tb-note-custom-dark-text);
+}
+
+.note-custom-dark {
+  color: var(--tb-note-custom-light-text);
+}
+
 .text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--tb-text);
 }
 
-.text-title {
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-
+/* Size, letter spacing and line height are set on each item (TEXT_STYLE_DEFAULTS). */
+.text-title,
 .text-heading {
-  font-size: 19px;
   font-weight: 600;
-  line-height: 1.3;
 }
 
 .text-body {
-  font-size: 14px;
-  line-height: 1.5;
   color: var(--tb-text-body);
 }
 
@@ -1283,6 +1283,16 @@ input {
   cursor: nesw-resize;
 }
 
+.handle-n,
+.handle-s {
+  cursor: ns-resize;
+}
+
+.handle-e,
+.handle-w {
+  cursor: ew-resize;
+}
+
 /* A bigger, invisible grip around each handle. */
 .handle::after {
   content: '';
@@ -1364,6 +1374,20 @@ input {
   color: var(--tb-accent-on-soft);
 }
 
+/*
+ * The first and last tools sit 6px inside the island's rounded ends, so their
+ * outer corners curve with it (island radius 26 − 6 = 20) when highlighted.
+ */
+.tool-button:first-child {
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+}
+
+.tool-button:last-child {
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+}
+
 .zoom-control {
   position: absolute;
   left: 16px;
@@ -1423,6 +1447,10 @@ input {
   border: 1px solid var(--tb-surface-border);
   border-radius: 18px;
   box-shadow: var(--tb-shadow-menu);
+  /* Tall panels (the colour picker open on a small window) scroll rather than run off screen. */
+  max-height: calc(100vh - 76px - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .inspector-head {
@@ -1556,4 +1584,258 @@ input {
 
 .frame-label {
   pointer-events: auto;
+}
+
+/* --- Inspector: text type and colours ------------------------------------- */
+
+.number-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.number-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.number-field .inspector-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.number-box {
+  height: 32px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--tb-border-strong);
+  border-radius: var(--tb-radius-control);
+  background: var(--tb-fill-subtle);
+}
+
+.number-box:focus-within {
+  border-color: var(--tb-accent);
+}
+
+.number-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--tb-text);
+  font-family: var(--tb-font-mono);
+  font-size: 12px;
+}
+
+.number-unit {
+  font-family: var(--tb-font-mono);
+  font-size: var(--tb-text-label);
+  color: var(--tb-text-secondary);
+}
+
+.segmented.wide .segment svg {
+  display: block;
+  margin: 0 auto;
+}
+
+.color-chips {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.custom-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--tb-border-dashed);
+  color: var(--tb-text-secondary);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.custom-chip:hover {
+  color: var(--tb-text);
+  background: var(--tb-hover);
+}
+
+.custom-chip:focus-within {
+  outline: 2px solid var(--tb-accent);
+  outline-offset: 2px;
+}
+
+.inspector-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.inspector-label-row .inspector-label {
+  margin-bottom: 0;
+}
+
+.text-button {
+  height: 24px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tb-accent-on-soft);
+  font-size: var(--tb-text-small);
+}
+
+.text-button:hover:not(:disabled) {
+  background: var(--tb-hover);
+}
+
+.text-button:disabled {
+  color: var(--tb-icon-disabled);
+}
+
+.inspector-hint {
+  font-size: var(--tb-text-small);
+  color: var(--tb-text-secondary);
+}
+
+.saved-chip {
+  position: relative;
+}
+
+.saved-chip-remove {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--tb-border-strong);
+  border-radius: var(--tb-radius-pill);
+  background: var(--tb-surface-raised);
+  color: var(--tb-text);
+}
+
+.saved-chip:hover .saved-chip-remove,
+.saved-chip-remove:focus-visible {
+  display: flex;
+}
+
+/* --- Custom colour picker (D-053) ------------------------------------------ */
+
+.custom-chip.active {
+  border-style: solid;
+  border-color: var(--tb-accent);
+  color: var(--tb-accent-on-soft);
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--tb-border);
+  border-radius: var(--tb-radius-field);
+  background: var(--tb-fill-subtle);
+}
+
+.picker-main {
+  display: flex;
+  gap: 10px;
+  height: 150px;
+}
+
+.picker-square,
+.picker-hue {
+  position: relative;
+  border-radius: var(--tb-radius-control);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.picker-square {
+  flex: 1;
+  background-image:
+    linear-gradient(to top, var(--tb-picker-black), transparent),
+    linear-gradient(to right, var(--tb-picker-white), transparent);
+}
+
+.picker-hue {
+  width: 14px;
+  flex: none;
+  background: var(--tb-picker-hue);
+  cursor: ns-resize;
+}
+
+.picker-square:focus-visible,
+.picker-hue:focus-visible {
+  outline: 2px solid var(--tb-accent);
+  outline-offset: 2px;
+}
+
+.picker-thumb {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--tb-picker-thumb-ring);
+  border-radius: var(--tb-radius-pill);
+  box-shadow: var(--tb-picker-thumb-shadow);
+  pointer-events: none;
+}
+
+.picker-hue-thumb {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  height: 6px;
+  box-sizing: border-box;
+  transform: translateY(-50%);
+  border: 2px solid var(--tb-picker-thumb-ring);
+  border-radius: 3px;
+  box-shadow: var(--tb-picker-thumb-shadow);
+  pointer-events: none;
+}
+
+.picker-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* New over current, as in Photoshop's picker. */
+.picker-compare {
+  width: 40px;
+  height: 52px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--tb-border-strong);
+  border-radius: var(--tb-radius-control);
+}
+
+.picker-new,
+.picker-current {
+  flex: 1;
+}
+
+.picker-current {
+  padding: 0;
+  border: 0;
+}
+
+.picker-hex {
+  flex: 1;
 }

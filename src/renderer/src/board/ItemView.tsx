@@ -1,5 +1,16 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react'
-import { isFrame, isNote, isSwatch, isText, type BoardItem } from '@shared/items'
+import {
+  isFrame,
+  isLightColor,
+  isNamedNoteColor,
+  isNote,
+  isSwatch,
+  isText,
+  textType,
+  type BoardItem,
+  type NoteItem,
+  type TextItem
+} from '@shared/items'
 import { finishEditing, type BoardStore } from './store'
 
 interface ItemViewProps {
@@ -38,8 +49,12 @@ export const ItemView = memo(function ItemView({ item, editing, store }: ItemVie
     return (
       <div
         ref={ref}
-        className={`item note note-${item.color}`}
-        style={{ ...position, minHeight: item.h }}
+        className={`item note ${noteColorClass(item)}`}
+        style={{
+          ...position,
+          minHeight: item.h,
+          ...(isNamedNoteColor(item.color) ? {} : { background: item.color })
+        }}
         data-item-id={item.id}
         data-testid="note"
       >
@@ -62,7 +77,7 @@ export const ItemView = memo(function ItemView({ item, editing, store }: ItemVie
       <div
         ref={ref}
         className={`item text text-${item.style}`}
-        style={position}
+        style={{ ...position, ...textStyleOf(item) }}
         data-item-id={item.id}
         data-testid="text"
       >
@@ -136,6 +151,23 @@ export const ItemView = memo(function ItemView({ item, editing, store }: ItemVie
     </div>
   )
 })
+
+/** A built-in colour has its own class; a custom one picks dark or light text to stay readable. */
+function noteColorClass(item: NoteItem): string {
+  if (isNamedNoteColor(item.color)) return `note-${item.color}`
+  return isLightColor(item.color) ? 'note-custom-light' : 'note-custom-dark'
+}
+
+/** A text item's own size, spacing, line height and alignment. */
+function textStyleOf(item: TextItem): React.CSSProperties {
+  const type = textType(item)
+  return {
+    fontSize: type.fontSize,
+    letterSpacing: `${type.letterSpacing / 100}em`,
+    lineHeight: type.lineHeight,
+    textAlign: type.align
+  }
+}
 
 interface TextEditorProps {
   value: string

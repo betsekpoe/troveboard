@@ -98,3 +98,18 @@ describe('rectangles', () => {
     })
   })
 })
+
+describe('side handles', () => {
+  const a = { x: 0, y: 0, w: 100, h: 50 }
+
+  it('change one direction only', () => {
+    expect(resizeRect(a, 'e', 40, 999, false, 16)).toEqual({ x: 0, y: 0, w: 140, h: 50 })
+    expect(resizeRect(a, 'n', 999, -30, false, 16)).toEqual({ x: 0, y: -30, w: 100, h: 80 })
+    expect(resizeRect(a, 'w', 20, 0, false, 16)).toEqual({ x: 20, y: 0, w: 80, h: 50 })
+  })
+
+  it('grow the other way around the middle when keeping proportions', () => {
+    expect(resizeRect(a, 'e', 100, 0, true, 16)).toEqual({ x: 0, y: -25, w: 200, h: 100 })
+    expect(resizeRect(a, 's', 0, 50, true, 16)).toEqual({ x: -50, y: 0, w: 200, h: 100 })
+  })
+})

@@ -555,3 +555,216 @@ test('500 items: only the ones on screen are drawn, and panning stays quick', as
     await app.close()
   }
 })
+
+test('text type controls in the inspector, and the text tool cursor', async () => {
+  const folder = await withProject([])
+  const { app, page } = await launch()
+  try {
+    await openBoard(page)
+    await page.keyboard.press('t')
+    await page.mouse.move(600, 400)
+    await expect(page.getByTestId('canvas')).toHaveCSS('cursor', 'text')
+    await expect(page.locator('.place-ghost')).toHaveCount(0)
+    await page.mouse.click(600, 400)
+    await page.keyboard.type('Spring')
+    await page.keyboard.press('Escape')
+
+    const text = page.getByTestId('text')
+    await expect(page.getByRole('textbox', { name: 'Size' })).toHaveValue('14')
+    await page.getByRole('textbox', { name: 'Size' }).fill('40')
+    await page.keyboard.press('Enter')
+    await expect(text).toHaveCSS('font-size', '40px')
+    await page.getByRole('textbox', { name: 'Letter spacing' }).fill('10')
+    await page.keyboard.press('Enter')
+    await expect(text).toHaveCSS('letter-spacing', '4px')
+    await page.getByRole('textbox', { name: 'Line height' }).click()
+    await page.keyboard.press('ArrowUp')
+    await expect(page.getByRole('textbox', { name: 'Line height' })).toHaveValue('1.55')
+    await page.getByRole('radio', { name: 'Align centre' }).click()
+    await expect(text).toHaveCSS('text-align', 'center')
+
+    // Undo steps back one change at a time.
+    await page.keyboard.press('Escape')
+    await page.locator('[data-item-id]').first().click()
+    await page.keyboard.press('Control+z')
+    await expect(text).toHaveCSS('text-align', 'left')
+
+    await backToHome(page)
+    expect((await savedItems(folder))[0]).toMatchObject({
+      text: 'Spring',
+      fontSize: 40,
+      letterSpacing: 10,
+      lineHeight: 1.55
+    })
+
+    // Picking a style starts over from that style's own type.
+    await openBoard(page)
+    await page.getByTestId('text').click()
+    await page.getByRole('radio', { name: 'Heading' }).click()
+    await expect(page.getByTestId('text')).toHaveCSS('font-size', '19px')
+  } finally {
+    await app.close()
+  }
+})
+
+test('swatch palette, saved colours, and new notes take the last note colour', async () => {
+  await withProject([{ id: 's', type: 'swatch', x: 0, y: 0, w: 72, h: 104, color: '#DE8A5E' }])
+  let { app, page } = await launch()
+  await openBoard(page)
+  await page.locator('[data-item-id="s"] .swatch-block').click()
+  await expect(page.getByRole('radiogroup', { name: 'Your colours' })).toHaveCount(0)
+  await page.getByRole('radio', { name: '#4A5A45' }).click()
+  await expect(page.getByTestId('swatch')).toContainText('#4A5A45')
+  await page.getByRole('button', { name: 'Save colour' }).click()
+  await expect(page.getByRole('radiogroup', { name: 'Your colours' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save colour' })).toBeDisabled()
+
+  // A note in a saved colour gets light text, and becomes the colour for new notes.
+  await page.keyboard.press('n')
+  await page.mouse.click(700, 600)
+  await page.keyboard.type('Olive')
+  await page.keyboard.press('Escape')
+  await page
+    .getByRole('radiogroup', { name: 'Your colours' })
+    .getByRole('radio', { name: '#4A5A45' })
+    .click()
+  const olive = page.getByTestId('note')
+  await expect(olive).toHaveCSS('background-color', 'rgb(74, 90, 69)')
+  await expect(olive).toHaveClass(/note-custom-dark/)
+  await app.close()
+
+  ;({ app, page } = await launch())
+  try {
+    await openBoard(page)
+    await page.keyboard.press('n')
+    await page.mouse.click(300, 300)
+    await page.keyboard.type('Next')
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('note').filter({ hasText: 'Next' })).toHaveCSS(
+      'background-color',
+      'rgb(74, 90, 69)'
+    )
+    // Saved colours can be removed: the × shows on hover.
+    await page
+      .getByRole('radiogroup', { name: 'Your colours' })
+      .getByRole('radio', { name: '#4A5A45' })
+      .hover()
+    await page.getByRole('button', { name: 'Remove #4A5A45 from your colours' }).click()
+    await expect(page.getByRole('radiogroup', { name: 'Your colours' })).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('resize from a side handle', async () => {
+  const folder = await withProject([
+    { id: 'f', type: 'frame', x: 0, y: 0, w: 300, h: 200, name: 'Refs' }
+  ])
+  const { app, page } = await launch()
+  try {
+    await openBoard(page)
+    await page.keyboard.press('Control+1')
+    await page.getByText('Refs').click()
+    await expect(page.locator('[data-handle]')).toHaveCount(8)
+    const east = await centre(page, '[data-handle="e"]')
+    await drag(page, east, { x: east.x + 50, y: east.y + 80 })
+    await expect(page.getByText('350 × 200')).toBeVisible()
+    const south = await centre(page, '[data-handle="s"]')
+    await drag(page, south, { x: south.x - 70, y: south.y + 40 })
+    await expect(page.getByText('350 × 240')).toBeVisible()
+    await backToHome(page)
+    expect((await savedItems(folder))[0]).toMatchObject({ x: 0, y: 0, w: 350, h: 240 })
+  } finally {
+    await app.close()
+  }
+})
+
+test('the custom colour picker: square, hue strip, fields, and one undo per drag', async () => {
+  const folder = await withProject([
+    { id: 's', type: 'swatch', x: 0, y: 0, w: 72, h: 104, color: '#FF0000' }
+  ])
+  const { app, page } = await launch()
+  try {
+    await openBoard(page)
+    await page.locator('[data-item-id="s"] .swatch-block').click()
+    await page.getByRole('button', { name: 'Custom colour' }).click()
+    const swatch = page.getByTestId('swatch')
+
+    // The bottom of the square is black, whatever the hue; a drag across it is one undo step.
+    // (Start a few pixels in: the square's rounded corners don't take clicks. Dragging past the
+    // edge is fine; it stops at the edge.)
+    const square = await page.getByTestId('picker-square').boundingBox()
+    if (!square) throw new Error('no picker square')
+    await drag(
+      page,
+      { x: square.x + square.width / 2, y: square.y + square.height / 2 },
+      { x: square.x + square.width + 40, y: square.y + square.height + 40 }
+    )
+    await expect(swatch).toContainText('#000000')
+    await expect(page.getByRole('button', { name: 'Undo change swatch colour' })).toBeEnabled()
+    // Hue and saturation are kept through black: raising brightness again brings back red.
+    await page.getByTestId('picker-square').focus()
+    for (let i = 0; i < 10; i++) await page.keyboard.press('Shift+ArrowUp')
+    await expect(swatch).toContainText('#FF0000')
+    // Each key press is its own step: one undo takes brightness back from 100% to 90%.
+    await page.keyboard.press('Control+z')
+    await expect(swatch).toContainText('#E60000')
+
+    // The hue strip: halfway down is cyan.
+    const hue = await page.getByTestId('picker-hue').boundingBox()
+    if (!hue) throw new Error('no hue strip')
+    await page.getByTestId('picker-square').focus()
+    for (let i = 0; i < 10; i++) await page.keyboard.press('Shift+ArrowUp')
+    await page.mouse.click(hue.x + hue.width / 2, hue.y + hue.height / 2)
+    await expect(swatch).toContainText('#00FFFF')
+
+    // Typed values.
+    await page.getByRole('textbox', { name: 'Custom colour HEX' }).fill('4a5a45')
+    await page.keyboard.press('Enter')
+    await expect(swatch).toContainText('#4A5A45')
+    await page.getByRole('textbox', { name: 'R', exact: true }).fill('255')
+    await page.keyboard.press('Enter')
+    await expect(swatch).toContainText('#FF5A45')
+
+    // "Current" goes back to the colour the picker opened with; Esc closes the picker.
+    await page.getByRole('button', { name: 'Go back to #FF0000' }).click()
+    await expect(swatch).toContainText('#FF0000')
+    await page.getByTestId('picker-square').focus()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('picker-square')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Custom colour' })).toBeVisible()
+
+    await backToHome(page)
+    expect((await savedItems(folder))[0]).toMatchObject({ color: '#FF0000' })
+  } finally {
+    await app.close()
+  }
+})
+
+test('the picker starts from a built-in note colour and sets the new-note colour', async () => {
+  await withProject([note('a', 0, 0)])
+  let { app, page } = await launch()
+  await openBoard(page)
+  await page.locator('[data-item-id="a"]').click()
+  await page.getByRole('button', { name: 'Custom colour' }).click()
+  await expect(page.getByRole('textbox', { name: 'Custom colour HEX' })).toHaveValue('#F3E3A2')
+  await page.getByRole('textbox', { name: 'Custom colour HEX' }).fill('#3E5872')
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('note')).toHaveCSS('background-color', 'rgb(62, 88, 114)')
+  await app.close()
+
+  ;({ app, page } = await launch())
+  try {
+    await openBoard(page)
+    await page.keyboard.press('n')
+    await page.mouse.click(300, 700)
+    await page.keyboard.type('Next')
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('note').filter({ hasText: 'Next' })).toHaveCSS(
+      'background-color',
+      'rgb(62, 88, 114)'
+    )
+  } finally {
+    await app.close()
+  }
+})

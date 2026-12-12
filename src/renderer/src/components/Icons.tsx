@@ -188,3 +188,30 @@ export function RedoIcon(props: IconProps): React.JSX.Element {
     </Svg>
   )
 }
+
+/** Text alignment: four lines, laid out as the alignment they stand for. */
+export function AlignIcon({
+  align,
+  ...props
+}: IconProps & { align: 'left' | 'center' | 'right' | 'justify' }): React.JSX.Element {
+  const paths = {
+    left: 'M4 6h16M4 10h10M4 14h16M4 18h10',
+    center: 'M4 6h16M7 10h10M4 14h16M7 18h10',
+    right: 'M4 6h16M10 10h10M4 14h16M10 18h10',
+    justify: 'M4 6h16M4 10h16M4 14h16M4 18h16'
+  }
+  return (
+    <Svg strokeWidth={1.6} {...props}>
+      <path d={paths[align]} />
+    </Svg>
+  )
+}
+
+/** Pick a custom colour. */
+export function PipetteIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Svg size={14} strokeWidth={1.6} {...props}>
+      <path d="M15 4l5 5-2.5 2.5-5-5zM12.5 6.5L5 14v5h5l7.5-7.5" />
+    </Svg>
+  )
+}

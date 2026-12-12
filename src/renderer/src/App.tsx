@@ -86,6 +86,9 @@ export function App(): React.JSX.Element {
             setHomeRefresh((n) => n + 1)
           }}
           notify={notify}
+          noteColor={startup.settings.noteColor}
+          savedColors={startup.settings.savedColors}
+          onSettings={changeSettings}
           registerFlush={(fn) => {
             flush.current = fn
           }}

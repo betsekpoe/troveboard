@@ -55,6 +55,24 @@
   --tb-note-green: #d6eacd;
   --tb-note-green-text: #233a1c;
   --tb-note-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  /* Text on a custom note colour: dark on light colours, light on dark ones. */
+  --tb-note-custom-dark-text: #2b2a26;
+  --tb-note-custom-light-text: #f5f3ee;
+  /* The colour picker's square and hue strip: pure colours by definition, the same in both themes. */
+  --tb-picker-white: #ffffff;
+  --tb-picker-black: #000000;
+  --tb-picker-hue: linear-gradient(
+    to bottom,
+    #ff0000 0%,
+    #ffff00 16.67%,
+    #00ff00 33.33%,
+    #00ffff 50%,
+    #0000ff 66.67%,
+    #ff00ff 83.33%,
+    #ff0000 100%
+  );
+  --tb-picker-thumb-ring: #ffffff;
+  --tb-picker-thumb-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 4px rgb(0 0 0 / 0.4);
   --tb-text-body: #c9cbd0;
   --tb-frame-bg: rgb(255 255 255 / 0.02);
   --tb-frame-border: rgb(255 255 255 / 0.08);

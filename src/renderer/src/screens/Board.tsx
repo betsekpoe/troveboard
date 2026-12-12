@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useStore } from 'zustand'
-import { normaliseItem } from '@shared/items'
+import { normaliseItem, type NoteColor } from '@shared/items'
 import type { ProjectDocument } from '@shared/project'
+import type { SettingsChange } from '@shared/settings'
 import { Canvas } from '../board/Canvas'
 import { Inspector } from '../board/Inspector'
 import { useBoardShortcuts } from '../board/shortcuts'
@@ -18,6 +19,10 @@ interface BoardProps {
   folder: string
   onBack: () => void
   notify: (message: string) => void
+  /** Per-PC colour choices: the colour for new notes and the user's saved colours. */
+  noteColor: NoteColor
+  savedColors: string[]
+  onSettings: (change: SettingsChange) => void
   /** Give the app a way to save before the window closes. */
   registerFlush: (flush: (() => Promise<boolean>) | null) => void
 }
@@ -36,6 +41,9 @@ export function Board({
   folder: initialFolder,
   onBack,
   notify,
+  noteColor,
+  savedColors,
+  onSettings,
   registerFlush
 }: BoardProps): React.JSX.Element {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
@@ -127,7 +135,13 @@ export function Board({
   return (
     <>
       {loaded ? (
-        <BoardCanvas store={loaded.store} onCopied={copied} />
+        <BoardCanvas
+          store={loaded.store}
+          onCopied={copied}
+          noteColor={noteColor}
+          savedColors={savedColors}
+          onSettings={onSettings}
+        />
       ) : (
         <main className="canvas" aria-label="Canvas" aria-busy="true" />
       )}
@@ -165,18 +179,29 @@ export function Board({
 /** The canvas and everything that floats over it once the project is open. */
 function BoardCanvas({
   store,
-  onCopied
+  onCopied,
+  noteColor,
+  savedColors,
+  onSettings
 }: {
   store: BoardStore
   onCopied: (value: string) => void
+  noteColor: NoteColor
+  savedColors: string[]
+  onSettings: (change: SettingsChange) => void
 }): React.JSX.Element {
   useBoardShortcuts(store, true)
   return (
     <>
-      <Canvas store={store} textStyle="body" onCopied={onCopied} />
+      <Canvas store={store} textStyle="body" noteColor={noteColor} onCopied={onCopied} />
       <Toolbar store={store} />
       <ZoomControl store={store} />
-      <Inspector store={store} onCopied={onCopied} />
+      <Inspector
+        store={store}
+        onCopied={onCopied}
+        savedColors={savedColors}
+        onSettings={onSettings}
+      />
     </>
   )
 }

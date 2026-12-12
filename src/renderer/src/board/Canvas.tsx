@@ -7,7 +7,8 @@ import {
   TEXT_WIDTH,
   isFrame,
   isText,
-  type BoardItem
+  type BoardItem,
+  type NoteColor
 } from '@shared/items'
 import {
   boundingBox,
@@ -71,6 +72,8 @@ type Gesture =
 interface CanvasProps {
   store: BoardStore
   textStyle: 'title' | 'heading' | 'body'
+  /** The colour new notes get (the last one picked for a note). */
+  noteColor: NoteColor
   onCopied: (hex: string) => void
 }
 
@@ -79,7 +82,7 @@ interface CanvasProps {
  * screen are drawn. Wheel scrolls, Shift+wheel scrolls sideways, Ctrl+wheel
  * zooms at the cursor, Space+drag or middle-drag pans (D-039).
  */
-export function Canvas({ store, textStyle, onCopied }: CanvasProps): React.JSX.Element {
+export function Canvas({ store, textStyle, noteColor, onCopied }: CanvasProps): React.JSX.Element {
   const root = useRef<HTMLElement>(null)
   const gesture = useRef<Gesture | null>(null)
   const [space, setSpace] = useState(false)
@@ -185,7 +188,13 @@ export function Canvas({ store, textStyle, onCopied }: CanvasProps): React.JSX.E
     const id = crypto.randomUUID()
     const size = NEW_ITEM_SIZE[kind]
     const w = kind === 'text' ? TEXT_WIDTH[textStyle] : size.w
-    const box = rect ?? { x: bx - w / 2, y: by - size.h / 2, w, h: size.h }
+    // Text starts where you click, like typing in a document; other items centre on the click.
+    const box = rect ?? {
+      x: kind === 'text' ? bx : bx - w / 2,
+      y: by - size.h / 2,
+      w,
+      h: size.h
+    }
     const base = {
       id,
       x: Math.round(box.x),
@@ -195,7 +204,7 @@ export function Canvas({ store, textStyle, onCopied }: CanvasProps): React.JSX.E
     }
     switch (kind) {
       case 'note':
-        addItem(store, { ...base, type: 'note', text: '', color: 'yellow' }, { edit: true })
+        addItem(store, { ...base, type: 'note', text: '', color: noteColor }, { edit: true })
         break
       case 'text':
         addItem(store, { ...base, type: 'text', text: '', style: textStyle }, { edit: true })
@@ -440,7 +449,15 @@ export function Canvas({ store, textStyle, onCopied }: CanvasProps): React.JSX.E
   }, [items, measured, camera, view, selection, editingId])
 
   const dot = dotSpacing(camera.zoom)
-  const cursor = panning ? 'grabbing' : space ? 'grab' : tool ? 'crosshair' : undefined
+  const cursor = panning
+    ? 'grabbing'
+    : space
+      ? 'grab'
+      : tool === 'text'
+        ? 'text'
+        : tool
+          ? 'crosshair'
+          : undefined
 
   return (
     <main
@@ -481,7 +498,7 @@ export function Canvas({ store, textStyle, onCopied }: CanvasProps): React.JSX.E
       {tool && frameDraft && (
         <div className="place-ghost" style={screenStyle(toScreen(camera, frameDraft))} />
       )}
-      {tool && !frameDraft && pointer && (
+      {tool && tool !== 'text' && !frameDraft && pointer && (
         <PlaceGhost tool={tool} textStyle={textStyle} camera={camera} pointer={pointer} />
       )}
       <div className="visually-hidden" data-testid="drawn-count">
@@ -547,10 +564,18 @@ function SelectionOverlay({
       ))}
       {!single && <div className="selection-box" style={screenStyle(grow(box, 6))} />}
       {!editing &&
-        (['nw', 'ne', 'sw', 'se'] as const).map((corner) => {
-          const outer = single ? grow(box, 2) : grow(box, 6)
-          const x = corner.endsWith('w') ? outer.x : outer.x + outer.w
-          const y = corner.startsWith('n') ? outer.y : outer.y + outer.h
+        handlesFor(single, box).map((corner) => {
+          const outer = single ? grow(box, single.type === 'text' ? 4 : 2) : grow(box, 6)
+          const x = corner.includes('w')
+            ? outer.x
+            : corner.includes('e')
+              ? outer.x + outer.w
+              : outer.x + outer.w / 2
+          const y = corner.includes('n')
+            ? outer.y
+            : corner.includes('s')
+              ? outer.y + outer.h
+              : outer.y + outer.h / 2
           return (
             <div
               key={corner}
@@ -567,6 +592,22 @@ function SelectionOverlay({
       )}
     </div>
   )
+}
+
+const CORNERS: readonly Corner[] = ['nw', 'ne', 'sw', 'se']
+/** Side handles show only when the side is long enough on screen to hold one clear of the corners. */
+const SIDE_HANDLE_ROOM = 40
+
+/**
+ * The handles to draw. A single text item gets only its left and right sides:
+ * its height follows its words.
+ */
+function handlesFor(single: BoardItem | undefined, box: Rect): readonly Corner[] {
+  if (single?.type === 'text') return ['w', 'e']
+  const sides: Corner[] = []
+  if (box.w >= SIDE_HANDLE_ROOM) sides.push('n', 's')
+  if (box.h >= SIDE_HANDLE_ROOM) sides.push('w', 'e')
+  return [...CORNERS, ...sides]
 }
 
 /** Where the new item will land while a tool waits for a click (as in D-023). */

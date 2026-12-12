@@ -107,12 +107,14 @@ export function boundingBox(rects: readonly Rect[]): Rect | null {
   return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }
 }
 
-export type Corner = 'nw' | 'ne' | 'sw' | 'se'
+/** A resize handle: a corner, or the middle of a side. */
+export type Corner = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 
 /**
- * Drag a corner of `start` by (dx, dy). The opposite corner stays put. With
- * `keepRatio`, the shape keeps its proportions, following whichever direction
- * moved further. Never smaller than `min` on either side.
+ * Drag a handle of `start` by (dx, dy). The opposite corner or side stays put.
+ * A side handle changes one direction only. With `keepRatio`, the shape keeps
+ * its proportions: from a corner it follows whichever way moved further, from
+ * a side it grows the other way around the middle. Never smaller than `min`.
  */
 export function resizeRect(
   start: Rect,
@@ -122,15 +124,19 @@ export function resizeRect(
   keepRatio: boolean,
   min: number
 ): Rect {
-  const left = corner === 'nw' || corner === 'sw'
-  const top = corner === 'nw' || corner === 'ne'
-  let w = start.w + (left ? -dx : dx)
-  let h = start.h + (top ? -dy : dy)
+  const left = corner.includes('w')
+  const right = corner.includes('e')
+  const top = corner.includes('n')
+  const bottom = corner.includes('s')
+  let w = start.w + (left ? -dx : right ? dx : 0)
+  let h = start.h + (top ? -dy : bottom ? dy : 0)
 
   if (keepRatio && start.w > 0 && start.h > 0) {
-    const scale = Math.max(w / start.w, h / start.h)
-    const minScale = Math.max(min / start.w, min / start.h)
-    const s = Math.max(scale, minScale)
+    const sideways = left || right
+    const upDown = top || bottom
+    const scale =
+      sideways && upDown ? Math.max(w / start.w, h / start.h) : sideways ? w / start.w : h / start.h
+    const s = Math.max(scale, min / start.w, min / start.h)
     w = start.w * s
     h = start.h * s
   } else {
@@ -139,8 +145,8 @@ export function resizeRect(
   }
 
   return {
-    x: left ? start.x + start.w - w : start.x,
-    y: top ? start.y + start.h - h : start.y,
+    x: left ? start.x + start.w - w : right ? start.x : start.x + (start.w - w) / 2,
+    y: top ? start.y + start.h - h : bottom ? start.y : start.y + (start.h - h) / 2,
     w,
     h
   }

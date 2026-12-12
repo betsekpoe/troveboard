@@ -97,7 +97,7 @@ export function Home({
           <button className="icon-button chip" aria-label="Preferences" onClick={onOpenPreferences}>
             <SlidersIcon />
           </button>
-          {!empty && (
+          {list && !empty && (
             <button className="button pill accent" onClick={() => void newProject()}>
               <PlusIcon />
               New project
@@ -106,7 +106,8 @@ export function Home({
         </div>
       </header>
 
-      {empty ? (
+      {/* Nothing until the list is in, so an empty library doesn't flash the grid first. */}
+      {list === null ? null : empty ? (
         <section className="home-empty" aria-labelledby="home-empty-title">
           <div className="home-empty-art" aria-hidden="true">
             <span />
