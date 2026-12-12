@@ -20,7 +20,7 @@ import {
   type NoteColor,
   type TextItem
 } from '@shared/items'
-import { MAX_SAVED_COLORS, type SettingsChange } from '@shared/settings'
+import type { SettingsChange } from '@shared/settings'
 import { AlignIcon, CloseIcon, PipetteIcon, PlusIcon } from '../components/Icons'
 import { ColorPicker } from './ColorPicker'
 import { CommitField, NumberField } from './fields'
@@ -28,7 +28,9 @@ import {
   beginGesture,
   commit,
   endGesture,
+  removeSavedColor,
   replaceItems,
+  saveColor,
   updateItem,
   updateLive,
   type BoardStore
@@ -46,8 +48,6 @@ const ALIGN_NAMES = {
 interface InspectorProps {
   store: BoardStore
   onCopied: (value: string) => void
-  /** The user's saved colours (per PC, newest first). */
-  savedColors: string[]
   onSettings: (change: SettingsChange) => void
 }
 
@@ -59,7 +59,6 @@ interface InspectorProps {
 export function Inspector({
   store,
   onCopied,
-  savedColors,
   onSettings
 }: InspectorProps): React.JSX.Element | null {
   const item = useStore(store, (s) =>
@@ -82,14 +81,7 @@ export function Inspector({
         </button>
       </div>
       {/* Keyed by id so a field never carries a half-typed value to another item. */}
-      <Panel
-        key={item.id}
-        item={item}
-        store={store}
-        onCopied={onCopied}
-        savedColors={savedColors}
-        onSettings={onSettings}
-      />
+      <Panel key={item.id} item={item} store={store} onCopied={onCopied} onSettings={onSettings} />
     </aside>
   )
 }
@@ -98,13 +90,7 @@ interface PanelProps extends InspectorProps {
   item: BoardItem
 }
 
-function Panel({
-  item,
-  store,
-  onCopied,
-  savedColors,
-  onSettings
-}: PanelProps): React.JSX.Element | null {
+function Panel({ item, store, onCopied, onSettings }: PanelProps): React.JSX.Element | null {
   /** Colour changes from dragging in the picker show live, and undo as one step when the drag ends. */
   const preview = (color: string): void => {
     const state = store.getState()
@@ -114,14 +100,9 @@ function Panel({
     updateLive(store, replaceItems(state.items, new Map([[item.id, { ...current, color }]])))
   }
 
-  const saveColor = (color: string): void => {
-    onSettings({
-      savedColors: [color, ...savedColors.filter((c) => c !== color)].slice(0, MAX_SAVED_COLORS)
-    })
-  }
-  const removeColor = (color: string): void => {
-    onSettings({ savedColors: savedColors.filter((c) => c !== color) })
-  }
+  const savedColors = useStore(store, (s) => s.savedColors)
+  const save = (hex: string): void => saveColor(store, hex)
+  const remove = (hex: string): void => removeSavedColor(store, hex)
 
   if (isNote(item)) {
     // The colour picked last becomes the colour for new notes.
@@ -144,8 +125,8 @@ function Panel({
           const now = store.getState().items.find((i) => i.id === item.id)
           if (now && isNote(now)) onSettings({ noteColor: now.color })
         }}
-        onSave={saveColor}
-        onRemove={removeColor}
+        onSave={save}
+        onRemove={remove}
       />
     )
   }
@@ -183,8 +164,8 @@ function Panel({
           onPick={(color) => updateItem(store, item.id, { color }, 'change swatch colour')}
           onPreview={preview}
           onPreviewEnd={() => endGesture(store, 'change swatch colour')}
-          onSave={saveColor}
-          onRemove={removeColor}
+          onSave={save}
+          onRemove={remove}
         />
       </>
     )
@@ -224,6 +205,17 @@ function TextPanel({ item, store }: { item: TextItem; store: BoardStore }): Reac
     delete next.letterSpacing
     delete next.lineHeight
     commit(store, 'change text style', replaceItems(items, new Map([[item.id, next]])))
+  }
+
+  // Auto: the box hugs its longest line. Fixed: it keeps today's width and wraps inside it.
+  const setWidth = (auto: boolean): void => {
+    if (auto === (item.autoWidth === true)) return
+    const { items, measured } = store.getState()
+    const next: TextItem = auto
+      ? { ...item, autoWidth: true }
+      : { ...item, w: measured[item.id]?.w ?? item.w }
+    if (!auto) delete next.autoWidth
+    commit(store, 'change text width', replaceItems(items, new Map([[item.id, next]])))
   }
 
   return (
@@ -274,6 +266,29 @@ function TextPanel({ item, store }: { item: TextItem; store: BoardStore }): Reac
         />
       </div>
       <div>
+        <div className="inspector-label">Width</div>
+        <div className="segmented wide" role="radiogroup" aria-label="Width">
+          <button
+            role="radio"
+            aria-checked={item.autoWidth === true}
+            className={item.autoWidth ? 'segment active' : 'segment'}
+            title="As wide as the longest line"
+            onClick={() => setWidth(true)}
+          >
+            Auto
+          </button>
+          <button
+            role="radio"
+            aria-checked={item.autoWidth !== true}
+            className={item.autoWidth ? 'segment' : 'segment active'}
+            title="Wraps inside a set width (drag a side handle to change it)"
+            onClick={() => setWidth(false)}
+          >
+            Fixed
+          </button>
+        </div>
+      </div>
+      <div>
         <div className="inspector-label">Alignment</div>
         <div className="segmented wide" role="radiogroup" aria-label="Alignment">
           {TEXT_ALIGNS.map((align) => (
@@ -313,8 +328,8 @@ interface ColorSectionProps {
 }
 
 /**
- * Ready-made colours, a custom colour picker, and "Your colours": colours the
- * user saved, kept on this PC for every project.
+ * Ready-made colours, a custom colour picker, and "Project colours": colours
+ * the user saved in this project, kept in its project.json (D-054).
  */
 function ColorSection({
   label,
@@ -353,6 +368,7 @@ function ColorSection({
             className={picking ? 'color-chip custom-chip active' : 'color-chip custom-chip'}
             aria-label="Custom colour"
             aria-expanded={picking}
+            data-picker-toggle
             title="Custom colour"
             onClick={() => setPicking((p) => !p)}
           >
@@ -371,7 +387,7 @@ function ColorSection({
       )}
       <div>
         <div className="inspector-label-row">
-          <span className="inspector-label">Your colours</span>
+          <span className="inspector-label">Project colours</span>
           <button
             className="text-button"
             disabled={customHex === null || saved}
@@ -385,7 +401,7 @@ function ColorSection({
         {savedColors.length === 0 ? (
           <div className="inspector-hint"></div>
         ) : (
-          <div className="color-chips" role="radiogroup" aria-label="Your colours">
+          <div className="color-chips" role="radiogroup" aria-label="Project colours">
             {savedColors.map((hex) => (
               <span key={hex} className="saved-chip">
                 <button
@@ -399,7 +415,7 @@ function ColorSection({
                 />
                 <button
                   className="saved-chip-remove"
-                  aria-label={`Remove ${hex} from your colours`}
+                  aria-label={`Remove ${hex} from project colours`}
                   title="Remove"
                   onClick={() => onRemove(hex)}
                 >

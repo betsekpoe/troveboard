@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_SAVED_COLORS,
+  cleanSavedColors,
   hexToRgb,
   hsvToRgb,
   isLightColor,
@@ -11,7 +13,7 @@ import {
   textType,
   type TextItem
 } from '@shared/items'
-import { MAX_SAVED_COLORS, cleanSettingsChange, parseSettings } from '@shared/settings'
+import { cleanSettingsChange, parseSettings } from '@shared/settings'
 
 describe('items from project.json', () => {
   it('fills in missing fields with safe defaults', () => {
@@ -83,6 +85,10 @@ describe('text type and custom colours', () => {
     const plain = normaliseItem({ id: 't', type: 'text', align: 'diagonal', letterSpacing: 'x' })
     expect(plain).not.toHaveProperty('align')
     expect(plain).not.toHaveProperty('letterSpacing')
+    expect(plain).not.toHaveProperty('autoWidth')
+    expect(normaliseItem({ id: 't', type: 'text', autoWidth: true })).toMatchObject({
+      autoWidth: true
+    })
   })
 
   it('falls back to the style for anything not set', () => {
@@ -107,15 +113,20 @@ describe('text type and custom colours', () => {
   })
 })
 
-describe('colour settings', () => {
+describe('saved colours and the note colour setting', () => {
   it('keeps saved colours clean, unique and capped', () => {
     const many = Array.from({ length: 40 }, (_, i) => `#${i.toString(16).padStart(6, '0')}`)
-    const settings = parseSettings({ savedColors: ['#abc', '#AABBCC', 'red', 5, ...many] })
-    expect(settings.savedColors[0]).toBe('#AABBCC')
-    expect(settings.savedColors).toHaveLength(MAX_SAVED_COLORS)
+    const saved = cleanSavedColors(['#abc', '#AABBCC', 'red', 5, ...many])
+    expect(saved[0]).toBe('#AABBCC')
+    expect(saved).toHaveLength(MAX_SAVED_COLORS)
+    expect(cleanSavedColors('nope')).toEqual([])
+    expect(cleanSavedColors(undefined)).toEqual([])
+  })
+
+  it('keeps the note colour per PC', () => {
     expect(parseSettings({ noteColor: 'pink' }).noteColor).toBe('pink')
     expect(parseSettings({ noteColor: 'nope' }).noteColor).toBe('yellow')
-    expect(cleanSettingsChange({ noteColor: '#123456', savedColors: 'x' })).toEqual({
+    expect(cleanSettingsChange({ noteColor: '#123456', savedColors: ['#FFFFFF'] })).toEqual({
       noteColor: '#123456'
     })
   })

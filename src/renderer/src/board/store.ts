@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
-import type { BoardItem } from '@shared/items'
+import { MAX_SAVED_COLORS, type BoardItem } from '@shared/items'
 import type { Camera } from './geometry'
 
 /**
@@ -25,6 +25,9 @@ export interface HistoryEntry extends Snapshot {
   label: string
 }
 
+/** An item's size as drawn, for items that size themselves to their words. */
+export type Measured = Record<string, { w: number; h: number }>
+
 export interface BoardState {
   items: BoardItem[]
   selection: string[]
@@ -36,8 +39,10 @@ export interface BoardState {
   future: HistoryEntry[]
   /** The state when the current gesture began. */
   gestureStart: Snapshot | null
-  /** Heights measured on screen for items that grow with their text. Not saved or undone. */
-  measured: Record<string, number>
+  /** Sizes measured on screen for items that grow with their text. Not saved or undone. */
+  measured: Measured
+  /** The project's saved colours, newest first. Saved with the project; not undone. */
+  savedColors: string[]
   /** Where the board is scrolled and zoomed to. Not saved or undone. */
   camera: Camera
   /** The canvas size on screen, in pixels; 0 until it's been measured. */
@@ -48,7 +53,7 @@ export const HISTORY_LIMIT = 200
 
 export type BoardStore = StoreApi<BoardState>
 
-export function createBoardStore(items: BoardItem[]): BoardStore {
+export function createBoardStore(items: BoardItem[], savedColors: string[] = []): BoardStore {
   return createStore<BoardState>(() => ({
     items,
     selection: [],
@@ -58,6 +63,7 @@ export function createBoardStore(items: BoardItem[]): BoardStore {
     future: [],
     gestureStart: null,
     measured: {},
+    savedColors,
     camera: { x: 0, y: 0, zoom: 1 },
     view: { width: 0, height: 0 }
   }))
@@ -180,6 +186,17 @@ export function setSelection(store: BoardStore, selection: string[]): void {
 
 export function selectAll(store: BoardStore): void {
   store.setState((s) => ({ selection: s.items.map((i) => i.id) }))
+}
+
+/** Keep a colour in the project's saved colours (moved to the front if already there). */
+export function saveColor(store: BoardStore, hex: string): void {
+  store.setState((s) => ({
+    savedColors: [hex, ...s.savedColors.filter((c) => c !== hex)].slice(0, MAX_SAVED_COLORS)
+  }))
+}
+
+export function removeSavedColor(store: BoardStore, hex: string): void {
+  store.setState((s) => ({ savedColors: s.savedColors.filter((c) => c !== hex) }))
 }
 
 /** "1 item", "3 items", for undo labels. */

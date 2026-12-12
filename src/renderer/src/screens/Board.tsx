@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useStore } from 'zustand'
-import { normaliseItem, type NoteColor } from '@shared/items'
+import { cleanSavedColors, normaliseItem, type NoteColor } from '@shared/items'
 import type { ProjectDocument } from '@shared/project'
 import type { SettingsChange } from '@shared/settings'
 import { Canvas } from '../board/Canvas'
@@ -19,9 +19,8 @@ interface BoardProps {
   folder: string
   onBack: () => void
   notify: (message: string) => void
-  /** Per-PC colour choices: the colour for new notes and the user's saved colours. */
+  /** The colour for new notes: the one last picked for a note (per PC). */
   noteColor: NoteColor
-  savedColors: string[]
   onSettings: (change: SettingsChange) => void
   /** Give the app a way to save before the window closes. */
   registerFlush: (flush: (() => Promise<boolean>) | null) => void
@@ -42,7 +41,6 @@ export function Board({
   onBack,
   notify,
   noteColor,
-  savedColors,
   onSettings,
   registerFlush
 }: BoardProps): React.JSX.Element {
@@ -82,12 +80,16 @@ export function Board({
     api.readProject(initialFolder).then(
       (doc) => {
         if (!current) return
-        const store = createBoardStore(doc.items.map(normaliseItem))
+        const store = createBoardStore(
+          doc.items.map(normaliseItem),
+          cleanSavedColors(doc.savedColors)
+        )
         latest.current = doc
-        // Save whenever the items change: each drag frame, each keystroke batch (the saver waits for a pause).
+        // Save whenever the items or saved colours change (the saver waits for a pause).
         unsubscribe = store.subscribe((state, previous) => {
-          if (state.items === previous.items || !latest.current) return
-          latest.current = { ...latest.current, items: state.items }
+          const same = state.items === previous.items && state.savedColors === previous.savedColors
+          if (same || !latest.current) return
+          latest.current = { ...latest.current, items: state.items, savedColors: state.savedColors }
           autoSaver.change(latest.current)
         })
         setLoaded({ doc, store })
@@ -139,7 +141,6 @@ export function Board({
           store={loaded.store}
           onCopied={copied}
           noteColor={noteColor}
-          savedColors={savedColors}
           onSettings={onSettings}
         />
       ) : (
@@ -181,13 +182,11 @@ function BoardCanvas({
   store,
   onCopied,
   noteColor,
-  savedColors,
   onSettings
 }: {
   store: BoardStore
   onCopied: (value: string) => void
   noteColor: NoteColor
-  savedColors: string[]
   onSettings: (change: SettingsChange) => void
 }): React.JSX.Element {
   useBoardShortcuts(store, true)
@@ -196,12 +195,7 @@ function BoardCanvas({
       <Canvas store={store} textStyle="body" noteColor={noteColor} onCopied={onCopied} />
       <Toolbar store={store} />
       <ZoomControl store={store} />
-      <Inspector
-        store={store}
-        onCopied={onCopied}
-        savedColors={savedColors}
-        onSettings={onSettings}
-      />
+      <Inspector store={store} onCopied={onCopied} onSettings={onSettings} />
     </>
   )
 }

@@ -1161,6 +1161,19 @@ input {
   user-select: text;
 }
 
+/* Automatic width: one line per line break, as wide as the longest. */
+.text-auto {
+  white-space: pre;
+  min-width: 8px;
+}
+
+.text-auto .text-editor {
+  width: auto;
+  min-width: 2px;
+  field-sizing: content;
+  white-space: pre;
+}
+
 .text-editor::placeholder {
   color: var(--tb-text-secondary);
 }
@@ -1651,6 +1664,7 @@ input {
 
 .custom-chip {
   display: flex;
+  background: transparent;
   align-items: center;
   justify-content: center;
   border: 1px dashed var(--tb-border-dashed);

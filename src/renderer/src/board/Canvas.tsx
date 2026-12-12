@@ -8,7 +8,8 @@ import {
   isFrame,
   isText,
   type BoardItem,
-  type NoteColor
+  type NoteColor,
+  type TextItem
 } from '@shared/items'
 import {
   boundingBox,
@@ -40,6 +41,7 @@ import {
   typeName,
   updateLive,
   type BoardStore,
+  type Measured,
   type Tool
 } from './store'
 import { drawnRect, itemRect } from './view'
@@ -207,7 +209,11 @@ export function Canvas({ store, textStyle, noteColor, onCopied }: CanvasProps): 
         addItem(store, { ...base, type: 'note', text: '', color: noteColor }, { edit: true })
         break
       case 'text':
-        addItem(store, { ...base, type: 'text', text: '', style: textStyle }, { edit: true })
+        addItem(
+          store,
+          { ...base, type: 'text', text: '', style: textStyle, autoWidth: true },
+          { edit: true }
+        )
         break
       case 'swatch':
         addItem(store, { ...base, type: 'swatch', color: DEFAULT_SWATCH }, { edit: false })
@@ -363,7 +369,7 @@ export function Canvas({ store, textStyle, noteColor, onCopied }: CanvasProps): 
           resized.set(
             id,
             isText(item)
-              ? { ...item, x: Math.round(r.x), w: Math.round(Math.max(MIN_ITEM_SIZE, r.w)) }
+              ? fixedWidth(item, Math.round(r.x), Math.round(Math.max(MIN_ITEM_SIZE, r.w)))
               : {
                   ...item,
                   x: Math.round(r.x),
@@ -432,7 +438,10 @@ export function Canvas({ store, textStyle, noteColor, onCopied }: CanvasProps): 
   }
 
   const onDoubleClick = (e: React.MouseEvent<HTMLElement>): void => {
-    const id = (e.target as Element).closest<HTMLElement>('[data-item-id]')?.dataset['itemId']
+    // The first click captured the pointer (to allow a drag), so the double-click is aimed at
+    // the canvas itself. Look for the item that is really under the pointer.
+    const under = document.elementFromPoint(e.clientX, e.clientY)
+    const id = under?.closest<HTMLElement>('[data-item-id]')?.dataset['itemId']
     const item = id ? store.getState().items.find((i) => i.id === id) : undefined
     if (item && (item.type === 'note' || item.type === 'text' || item.type === 'frame')) {
       startEditing(store, item.id)
@@ -539,7 +548,7 @@ function SelectionOverlay({
 }: {
   items: BoardItem[]
   selection: string[]
-  measured: Record<string, number>
+  measured: Measured
   camera: Camera
   editing: boolean
 }): React.JSX.Element | null {
@@ -642,6 +651,13 @@ function dotSpacing(zoom: number): number {
   let spacing = 24 * zoom
   while (spacing < 12) spacing *= 2
   return spacing
+}
+
+/** A text item resized sideways: its width is now fixed, and it wraps inside it. */
+function fixedWidth(item: TextItem, x: number, w: number): TextItem {
+  const next: TextItem = { ...item, x, w }
+  delete next.autoWidth
+  return next
 }
 
 function moveLabel(items: Map<string, BoardItem>): string {

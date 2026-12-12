@@ -612,11 +612,11 @@ test('swatch palette, saved colours, and new notes take the last note colour', a
   let { app, page } = await launch()
   await openBoard(page)
   await page.locator('[data-item-id="s"] .swatch-block').click()
-  await expect(page.getByRole('radiogroup', { name: 'Your colours' })).toHaveCount(0)
+  await expect(page.getByRole('radiogroup', { name: 'Project colours' })).toHaveCount(0)
   await page.getByRole('radio', { name: '#4A5A45' }).click()
   await expect(page.getByTestId('swatch')).toContainText('#4A5A45')
   await page.getByRole('button', { name: 'Save colour' }).click()
-  await expect(page.getByRole('radiogroup', { name: 'Your colours' })).toBeVisible()
+  await expect(page.getByRole('radiogroup', { name: 'Project colours' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Save colour' })).toBeDisabled()
 
   // A note in a saved colour gets light text, and becomes the colour for new notes.
@@ -625,12 +625,17 @@ test('swatch palette, saved colours, and new notes take the last note colour', a
   await page.keyboard.type('Olive')
   await page.keyboard.press('Escape')
   await page
-    .getByRole('radiogroup', { name: 'Your colours' })
+    .getByRole('radiogroup', { name: 'Project colours' })
     .getByRole('radio', { name: '#4A5A45' })
     .click()
   const olive = page.getByTestId('note')
   await expect(olive).toHaveCSS('background-color', 'rgb(74, 90, 69)')
   await expect(olive).toHaveClass(/note-custom-dark/)
+  await backToHome(page)
+  // Saved colours belong to the project.
+  expect(
+    JSON.parse(await readFile(join(libraryPath, 'Board', 'project.json'), 'utf8')).savedColors
+  ).toEqual(['#4A5A45'])
   await app.close()
 
   ;({ app, page } = await launch())
@@ -646,11 +651,11 @@ test('swatch palette, saved colours, and new notes take the last note colour', a
     )
     // Saved colours can be removed: the × shows on hover.
     await page
-      .getByRole('radiogroup', { name: 'Your colours' })
+      .getByRole('radiogroup', { name: 'Project colours' })
       .getByRole('radio', { name: '#4A5A45' })
       .hover()
-    await page.getByRole('button', { name: 'Remove #4A5A45 from your colours' }).click()
-    await expect(page.getByRole('radiogroup', { name: 'Your colours' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Remove #4A5A45 from project colours' }).click()
+    await expect(page.getByRole('radiogroup', { name: 'Project colours' })).toHaveCount(0)
   } finally {
     await app.close()
   }
@@ -764,6 +769,91 @@ test('the picker starts from a built-in note colour and sets the new-note colour
       'background-color',
       'rgb(62, 88, 114)'
     )
+  } finally {
+    await app.close()
+  }
+})
+
+test('double-click a note or text to edit it; text hugs its words until given a width', async () => {
+  const folder = await withProject([
+    note('n', 0, 0),
+    {
+      id: 't',
+      type: 'text',
+      x: 0,
+      y: 220,
+      w: 320,
+      h: 24,
+      text: 'Short',
+      style: 'body',
+      autoWidth: true
+    }
+  ])
+  const { app, page } = await launch()
+  try {
+    await openBoard(page)
+    await page.keyboard.press('Control+1')
+
+    await page.locator('[data-item-id="n"]').dblclick()
+    await expect(page.getByRole('textbox', { name: 'Note text' })).toBeFocused()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' and more')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[data-item-id="n"]')).toHaveText('n and more')
+
+    const text = page.locator('[data-item-id="t"]')
+    await text.dblclick()
+    await expect(page.getByRole('textbox', { name: 'Text' })).toBeFocused()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' line')
+    await page.keyboard.press('Escape')
+    await expect(text).toHaveText('Short line')
+
+    // The outline fits the words, not the old 320 px box.
+    await text.click()
+    const words = (await text.boundingBox())!
+    expect(words.width).toBeLessThan(120)
+    const outline = (await page.locator('.selection-outline').boundingBox())!
+    expect(Math.abs(outline.width - (words.width + 8))).toBeLessThan(2)
+    await expect(page.getByRole('radio', { name: 'Auto' })).toHaveAttribute('aria-checked', 'true')
+
+    // Dragging a side handle gives it a fixed width, which it then wraps inside.
+    const east = await centre(page, '[data-handle="e"]')
+    await drag(page, east, { x: east.x + 100, y: east.y })
+    await expect(page.getByRole('radio', { name: 'Fixed' })).toHaveAttribute('aria-checked', 'true')
+    expect(Math.round((await text.boundingBox())!.width)).toBe(Math.round(words.width + 100))
+    await page.getByRole('radio', { name: 'Auto' }).click()
+    expect(Math.round((await text.boundingBox())!.width)).toBe(Math.round(words.width))
+
+    await backToHome(page)
+    const saved = await savedItems(folder)
+    expect(saved[0]).toMatchObject({ text: 'n and more' })
+    expect(saved[1]).toMatchObject({ text: 'Short line', autoWidth: true })
+  } finally {
+    await app.close()
+  }
+})
+
+test('the colour picker closes when you click outside it', async () => {
+  await withProject([{ id: 's', type: 'swatch', x: 0, y: 0, w: 72, h: 104, color: '#DE8A5E' }])
+  const { app, page } = await launch()
+  try {
+    await openBoard(page)
+    await page.locator('[data-item-id="s"] .swatch-block').click()
+    const chip = page.getByRole('button', { name: 'Custom colour' })
+    await chip.click()
+    await expect(page.getByTestId('picker-square')).toBeVisible()
+    await page.getByText('Colours', { exact: true }).click()
+    await expect(page.getByTestId('picker-square')).toHaveCount(0)
+    // The chip still opens and closes it.
+    await chip.click()
+    await expect(page.getByTestId('picker-square')).toBeVisible()
+    await chip.click()
+    await expect(page.getByTestId('picker-square')).toHaveCount(0)
+    // A click on the board closes it too.
+    await chip.click()
+    await page.mouse.click(300, 700)
+    await expect(page.getByTestId('picker-square')).toHaveCount(0)
   } finally {
     await app.close()
   }

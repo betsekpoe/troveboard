@@ -10,7 +10,9 @@ import {
   endGesture,
   finishEditing,
   redo,
+  removeSavedColor,
   replaceItems,
+  saveColor,
   startEditing,
   undo,
   updateItem,
@@ -202,5 +204,17 @@ describe('board keys', () => {
     expect(store.getState().camera.zoom).toBe(1)
     boardAction(store, key('=', { ctrlKey: true }))?.()
     expect(store.getState().camera.zoom).toBe(1.25)
+  })
+})
+
+describe('project colours', () => {
+  it('saves newest first, moves a repeat to the front, removes, and stays out of undo', () => {
+    const store = createBoardStore([note('a')], ['#111111'])
+    saveColor(store, '#222222')
+    saveColor(store, '#111111')
+    expect(store.getState().savedColors).toEqual(['#111111', '#222222'])
+    removeSavedColor(store, '#222222')
+    expect(store.getState().savedColors).toEqual(['#111111'])
+    expect(store.getState().past).toHaveLength(0)
   })
 })

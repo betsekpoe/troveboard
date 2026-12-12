@@ -30,6 +30,8 @@ export interface ProjectDocument {
   createdAt: string
   updatedAt: string
   items: ProjectItem[]
+  /** Colours saved from a swatch or note in this project, newest first (D-054). */
+  savedColors?: string[]
 }
 
 /** What Home needs to show a project card, without loading the whole board. */

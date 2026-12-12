@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { hexToRgb, hsvToRgb, normaliseHex, rgbToHex, rgbToHsv } from '@shared/items'
 import { pushEscape } from '../lib/escape-stack'
 import { CommitField, NumberField } from './fields'
@@ -23,7 +23,7 @@ const clamp = (n: number, min: number, max: number): number => Math.min(max, Mat
 /**
  * The custom colour picker, inside the inspector (D-053): a square for
  * saturation (across) and brightness (up), a strip for hue, the new colour over
- * the one you started with, and HEX and RGB fields. Esc closes it.
+ * the one you started with, and HEX and RGB fields. Esc or a click outside closes it.
  */
 export function ColorPicker({
   value,
@@ -43,8 +43,22 @@ export function ColorPicker({
     if (hsvToHex(hsv) !== value) setHsv(rgbToHsv(hexToRgb(value)))
   }
 
+  // Esc, or a press anywhere outside the picker, closes it. (The chip that opens it toggles it itself.)
+  const root = useRef<HTMLDivElement>(null)
   const close = useEffectEvent(() => onClose())
-  useEffect(() => pushEscape(() => close()), [])
+  useEffect(() => {
+    const popEscape = pushEscape(() => close())
+    const onDown = (e: PointerEvent): void => {
+      const target = e.target as Element | null
+      if (root.current?.contains(target) || target?.closest('[data-picker-toggle]')) return
+      close()
+    }
+    window.addEventListener('pointerdown', onDown, true)
+    return () => {
+      popEscape()
+      window.removeEventListener('pointerdown', onDown, true)
+    }
+  }, [])
 
   const [h, s, v] = hsv
   const hex = hsvToHex(hsv)
@@ -121,7 +135,7 @@ export function ColorPicker({
   }
 
   return (
-    <div className="picker" aria-label="Custom colour" role="group">
+    <div ref={root} className="picker" aria-label="Custom colour" role="group">
       <div className="picker-main">
         <div
           className="picker-square"

@@ -87,7 +87,6 @@ export function App(): React.JSX.Element {
           }}
           notify={notify}
           noteColor={startup.settings.noteColor}
-          savedColors={startup.settings.savedColors}
           onSettings={changeSettings}
           registerFlush={(fn) => {
             flush.current = fn

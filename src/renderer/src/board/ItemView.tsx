@@ -27,14 +27,15 @@ export const ItemView = memo(function ItemView({ item, editing, store }: ItemVie
   const ref = useRef<HTMLDivElement>(null)
   const grows = isNote(item) || isText(item)
 
-  // Notes and text grow with their words; tell the board how tall they really are.
+  // Notes and text grow with their words; tell the board how big they really are.
   useLayoutEffect(() => {
     const el = ref.current
     if (!el || !grows) return
     const report = (): void => {
-      const height = el.offsetHeight
-      if (store.getState().measured[item.id] !== height) {
-        store.setState((s) => ({ measured: { ...s.measured, [item.id]: height } }))
+      const size = { w: el.offsetWidth, h: el.offsetHeight }
+      const known = store.getState().measured[item.id]
+      if (known?.w !== size.w || known?.h !== size.h) {
+        store.setState((s) => ({ measured: { ...s.measured, [item.id]: size } }))
       }
     }
     report()
@@ -76,8 +77,13 @@ export const ItemView = memo(function ItemView({ item, editing, store }: ItemVie
     return (
       <div
         ref={ref}
-        className={`item text text-${item.style}`}
-        style={{ ...position, ...textStyleOf(item) }}
+        className={`item text text-${item.style}${item.autoWidth ? ' text-auto' : ''}`}
+        style={{
+          ...position,
+          // An automatic width follows the longest line.
+          ...(item.autoWidth ? { width: 'max-content' } : {}),
+          ...textStyleOf(item)
+        }}
         data-item-id={item.id}
         data-testid="text"
       >
@@ -93,7 +99,14 @@ export const ItemView = memo(function ItemView({ item, editing, store }: ItemVie
                 item.id,
                 text.trim() === ''
                   ? { remove: true }
-                  : { patch: { text, h: ref.current?.offsetHeight ?? item.h } }
+                  : {
+                      patch: {
+                        text,
+                        h: ref.current?.offsetHeight ?? item.h,
+                        // Keep the stored width close to what's drawn, for drawing before it's measured.
+                        ...(item.autoWidth ? { w: ref.current?.offsetWidth ?? item.w } : {})
+                      }
+                    }
               )
             }
           />

@@ -75,6 +75,12 @@ export type TextItem = Box & {
   letterSpacing?: number
   lineHeight?: number
   align?: TextAlign
+  /**
+   * True: the box is as wide as its longest line and only wraps at line
+   * breaks (`w` is then just the last measured width). Otherwise the text
+   * wraps at `w`. New text starts auto; resizing its width fixes it (D-054).
+   */
+  autoWidth?: boolean
 }
 /** A colour sample with its hex code underneath. `color` is #RRGGBB. */
 export type SwatchItem = Box & { type: 'swatch'; color: string }
@@ -176,6 +182,8 @@ export function normaliseItem(raw: ProjectItem): BoardItem {
       }
       if (TEXT_ALIGNS.includes(raw['align'] as TextAlign)) text.align = raw['align'] as TextAlign
       else delete text.align
+      if (raw['autoWidth'] === true) text.autoWidth = true
+      else delete text.autoWidth
       return text
     }
     case 'swatch':
@@ -239,6 +247,16 @@ export function rgbToHsl([r, g, b]: [number, number, number]): [number, number, 
   else if (max === gn) h = (bn - rn) / d + 2
   else h = (rn - gn) / d + 4
   return [Math.round(h * 60), Math.round(s * 100), Math.round(l * 100)]
+}
+
+/** How many saved colours a project keeps; saving one more drops the oldest. */
+export const MAX_SAVED_COLORS = 24
+
+/** A project's saved colours, cleaned up: hex codes only, no repeats, at most the limit. */
+export function cleanSavedColors(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const hexes = value.map((v) => (typeof v === 'string' ? normaliseHex(v) : null))
+  return [...new Set(hexes.filter((h): h is string => h !== null))].slice(0, MAX_SAVED_COLORS)
 }
 
 /** [222, 138, 94] → "#DE8A5E". Values are rounded and kept within 0–255. */
